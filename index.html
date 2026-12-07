@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0f172a">
+  <title>Ata IA — Gravador de Reuniões Plasmoto</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-light: #334155;
+      --primary: #3b82f6;
+      --accent: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --border: #334155;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      padding: 12px;
+      line-height: 1.5;
+      padding-bottom: 40px;
+    }
+
+    .container { max-width: 720px; margin: 0 auto; }
+
+    header {
+      background: var(--surface);
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .title-group h1 { font-size: 1.05rem; color: var(--text); }
+    .title-group p { font-size: 0.78rem; color: var(--text-muted); }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: var(--surface-light);
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .status-badge.active {
+      background: rgba(239, 68, 68, 0.18);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.5);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .status-badge.active .status-dot {
+      background: var(--danger);
+      animation: pulse 1.2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(1.25); }
+    }
+
+    .config-card {
+      background: var(--surface);
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .controls .full { grid-column: span 2; }
+
+    button {
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: none;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: opacity 0.2s;
+    }
+
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn-rec { background: var(--danger); color: white; }
+    .btn-accent { background: var(--accent); color: #064e3b; }
+    .btn-stop { background: var(--surface-light); color: white; border: 1px solid #475569; }
+    .btn-secondary { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+
+    .visualizer-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .meter-track {
+      flex: 1;
+      height: 8px;
+      background: var(--bg);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--warning), var(--danger));
+      transition: width 0.08s linear;
+    }
+
+    .timer-text {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .note-input {
+      margin-bottom: 14px;
+    }
+
+    .timeline {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      padding-left: 22px;
+    }
+
+    .timeline::before {
+      content: '';
+      position: absolute;
+      left: 7px;
+      top: 8px;
+      bottom: 8px;
+      width: 3px;
+      background: linear-gradient(180deg, var(--primary), var(--accent));
+      border-radius: 3px;
+    }
+
+    .timeline.empty { padding-left: 0; }
+    .timeline.empty::before { display: none; }
+
+    .card {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      left: -20px;
+      top: 18px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--primary);
+      border: 2px solid var(--bg);
+      box-shadow: 0 0 0 2px var(--primary);
+    }
+
+    .card:last-child::before {
+      background: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.88rem;
+      gap: 8px;
+    }
+
+    .step-badge {
+      background: rgba(59, 130, 246, 0.2);
+      color: #60a5fa;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      margin-right: 6px;
+    }
+
+    .block {
+      background: rgba(15, 23, 42, 0.6);
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-bottom: 8px;
+    }
+
+    .block:last-child { margin-bottom: 0; }
+
+    .block-title {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .t-pauta { color: #60a5fa; }
+    .t-decisao { color: #34d399; }
+    .t-acao { color: #fbbf24; }
+    .t-risco { color: #f87171; }
+
+    .block p, .block ul { font-size: 0.88rem; color: #e2e8f0; }
+    .block ul { padding-left: 18px; }
+    .block li { margin-bottom: 4px; }
+
+    .empty-state {
+      text-align: center;
+      padding: 32px 16px;
+      color: var(--text-muted);
+      background: var(--surface);
+      border-radius: 12px;
+      border: 1px dashed var(--border);
+      font-size: 0.88rem;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="title-group">
+      <h1>🎙️ Ata IA — Reuniões & Qualidade</h1>
+      <p>Gravador Inteligente • Plasmoto Indústria e Comércio</p>
+    </div>
+    <div id="statusBadge" class="status-badge">
+      <span class="status-dot"></span>
+      <span id="statusText">Pronto</span>
+    </div>
+  </header>
+
+  <div class="config-card">
+    <div class="field">
+      <label for="apiKey">Chave API Google AI Studio</label>
+      <input type="password" id="apiKey" placeholder="Cole sua GEMINI_API_KEY (AIzaSy...)">
+    </div>
+    <div class="row-2">
+      <div class="field">
+        <label for="intervalSelect">Ciclo de Análise</label>
+        <select id="intervalSelect">
+          <option value="60">A cada 1 min</option>
+          <option value="120" selected>A cada 2 min</option>
+          <option value="180">A cada 3 min</option>
+          <option value="0">Manual</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="meetingTitle">Assunto / Setor</label>
+        <input type="text" id="meetingTitle" value="Alinhamento Qualidade & Produção">
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button id="btnStart" class="btn-rec full">⏺️ Iniciar Gravação da Reunião</button>
+    <button id="btnAnalyzeNow" class="btn-accent" disabled>⚡ Fechar Tópico Agora</button>
+    <button id="btnStop" class="btn-stop" disabled>⏹️ Encerrar Reunião</button>
+    <button id="btnExport" class="btn-secondary">📥 Baixar Ata (.md)</button>
+    <button id="btnShare" class="btn-secondary">📲 Copiar Resumo WhatsApp</button>
+  </div>
+
+  <div class="visualizer-bar">
+    <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 700;">MIC:</span>
+    <div class="meter-track"><div id="meterFill" class="meter-fill"></div></div>
+    <div id="timerText" class="timer-text">0s / 120s</div>
+  </div>
+
+  <div class="note-input">
+    <input type="text" id="customNote" placeholder="Anotação rápida (ex: 'Cobrar setup da Máquina 4') + Fechar Tópico...">
+  </div>
+
+  <div id="feed" class="timeline empty">
+    <div class="empty-state" id="emptyState">
+      <strong>Como usar na reunião:</strong><br><br>
+      1. Deixe o celular sobre a mesa com o microfone desobstruído.<br>
+      2. Toque em <strong>Iniciar Gravação</strong> e permita o uso do microfone.<br>
+      3. A tela permanecerá ativa e a ata será montada em ordem cronológica automaticamente.
+    </div>
+  </div>
+</div>
+
+<script>
+  const SYSTEM_PROMPT = `Você é um Secretário Executivo Industrial e Especialista em Gestão da Qualidade da Plasmoto Indústria e Comércio (injeção termoplástica, moagem/reprocessamento e beneficiamento de peças automotivas/motos).
+
+CONTEXTO DA FÁBRICA:
+- Turnos: Principal (07:30-17:30 seg-qui, 16:30 sex) e Vespertino (12:00-22:00 seg-qui, 21:00 sex).
+- Máquinas: 11 injetoras (Haitian MA1600, SA2500, MA2800, SA1200, SA1600; Yizumi UN320, UN260, UN120; Chen Hsong JM160) e moinhos Seibt/Primotécnica.
+- Fluxo: Injeção -> Beneficiamento (pintura/metalização) -> Montagem. Polímeros: PC, PP, ABS, Nylon, SAN (sem PMMA). Regras de moído: até 30% geral, máx. 15% metalizado, até 100% capa corrente; borra vai para descarte/venda.
+
+SUA TAREFA:
+Ouça o trecho da reunião gravado pelo microfone do celular e estruture a Ata Cronológica em JSON válido (sem markdown \`\`\`json):
+{
+  "silencio": false,
+  "topico": "Assunto principal discutido neste bloco",
+  "resumo_discussao": "Síntese objetiva dos argumentos, problemas levantados e números/máquinas/peças citados.",
+  "decisoes_tomadas": ["Decisão ou consenso firmado 1", "Decisão 2 (se houver)"],
+  "plano_acao_5w2h": ["[Responsável] O que fazer — Prazo/Condição"],
+  "riscos_e_alertas": "Pontos de atenção técnica, gargalos de qualidade, refugo ou prazos críticos identificados na fala."
+}
+
+REGRAS:
+- Se houver apenas silêncio ou ruído de fundo sem fala compreensível, retorne: {"silencio": true}.
+- Se o usuário digitou uma anotação manual junto com o áudio, incorpore-a como prioridade na decisão ou plano de ação.`;
+
+  let mediaStream = null;
+  let wakeLock = null;
+  let cycleTimer = null;
+  let secondsElapsed = 0;
+  let audioContext = null;
+  let analyser = null;
+  let scriptProcessor = null;
+  let animationId = null;
+  let pcmBuffers = [];
+  let sampleRate = 16000;
+  let meetingHistory = [];
+  let isProcessing = false;
+
+  const apiKeyInput = document.getElementById('apiKey');
+  const intervalSelect = document.getElementById('intervalSelect');
+  const meetingTitle = document.getElementById('meetingTitle');
+  const btnStart = document.getElementById('btnStart');
+  const btnAnalyzeNow = document.getElementById('btnAnalyzeNow');
+  const btnStop = document.getElementById('btnStop');
+  const btnExport = document.getElementById('btnExport');
+  const btnShare = document.getElementById('btnShare');
+  const statusBadge = document.getElementById('statusBadge');
+  const statusText = document.getElementById('statusText');
+  const meterFill = document.getElementById('meterFill');
+  const timerText = document.getElementById('timerText');
+  const customNote = document.getElementById('customNote');
+  const feed = document.getElementById('feed');
+
+  apiKeyInput.value = localStorage.getItem('gemini_tutor_api_key') || '';
+  apiKeyInput.addEventListener('change', () => {
+    localStorage.setItem('gemini_tutor_api_key', apiKeyInput.value.trim());
+  });
+
+  function setStatus(active, text) {
+    statusText.textContent = text;
+    if (active) statusBadge.classList.add('active');
+    else statusBadge.classList.remove('active');
+  }
+
+  async function requestWakeLock() {
+    try {
+      if ('wakeLock' in navigator) {
+        wakeLock = await navigator.wakeLock.request('screen');
+      }
+    } catch (err) {
+      console.log('WakeLock indisponível:', err);
+    }
+  }
+
+  function setupAudioCapture(stream) {
+    audioContext = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+    sampleRate = audioContext.sampleRate;
+    const source = audioContext.createMediaStreamSource(stream);
+
+    analyser = audioContext.createAnalyser();
+    analyser.fftSize = 256;
+    source.connect(analyser);
+
+    scriptProcessor = audioContext.createScriptProcessor(4096, 1, 1);
+    pcmBuffers = [];
+
+    scriptProcessor.onaudioprocess = (event) => {
+      const input = event.inputBuffer.getChannelData(0);
+      pcmBuffers.push(new Float32Array(input));
+    };
+
+    source.connect(scriptProcessor);
+    scriptProcessor.connect(audioContext.destination);
+
+    const dataArray = new Uint8Array(analyser.frequencyBinCount);
+    function updateMeter() {
+      if (!analyser) return;
+      analyser.getByteFrequencyData(dataArray);
+      const avg = dataArray.reduce((a, b) => a + b, 0) / dataArray.length;
+      const pct = Math.min(100, Math.round((avg / 100) * 100));
+      meterFill.style.width = pct + '%';
+      animationId = requestAnimationFrame(updateMeter);
+    }
+    updateMeter();
+  }
+
+  function encodeWAV(chunks, rate) {
+    let totalLength = 0;
+    for (const chunk of chunks) totalLength += chunk.length;
+
+    const samples = new Float32Array(totalLength);
+    let offset = 0;
+    for (const chunk of chunks) {
+      samples.set(chunk, offset);
+      offset += chunk.length;
+    }
+
+    let sumSquares = 0;
+    for (let i = 0; i < samples.length; i += 10) {
+      sumSquares += samples[i] * samples[i];
+    }
+    const rms = Math.sqrt(sumSquares / (samples.length / 10));
+    if (rms < 0.004) return null;
+
+    const buffer = new ArrayBuffer(44 + samples.length * 2);
+    const view = new DataView(buffer);
+
+    const writeString = (pos, str) => {
+      for (let i = 0; i < str.length; i++) view.setUint8(pos + i, str.charCodeAt(i));
+    };
+
+    writeString(0, 'RIFF');
+    view.setUint32(4, 36 + samples.length * 2, true);
+    writeString(8, 'WAVE');
+    writeString(12, 'fmt ');
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, rate, true);
+    view.setUint32(28, rate * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    writeString(36, 'data');
+    view.setUint32(40, samples.length * 2, true);
+
+    let index = 44;
+    for (let i = 0; i < samples.length; i++) {
+      const s = Math.max(-1, Math.min(1, samples[i]));
+      view.setInt16(index, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+      index += 2;
+    }
+
+    return new Blob([buffer], { type: 'audio/wav' });
+  }
+
+  async function flushAndAnalyze() {
+    if (pcmBuffers.length === 0 || isProcessing) return;
+
+    isProcessing = true;
+    const chunksToProcess = pcmBuffers;
+    pcmBuffers = [];
+    secondsElapsed = 0;
+
+    const wavBlob = encodeWAV(chunksToProcess, sampleRate);
+    if (!wavBlob) {
+      isProcessing = false;
+      if (mediaStream) setStatus(true, 'Gravando (silêncio)...');
+      return;
+    }
+
+    setStatus(true, 'Gerando ata...');
+
+    try {
+      const base64Audio = await blobToBase64(wavBlob);
+      const userNote = customNote.value.trim();
+      if (userNote) customNote.value = '';
+
+      await sendToGemini(base64Audio, userNote);
+    } catch (err) {
+      renderError('Erro: ' + err.message);
+    } finally {
+      isProcessing = false;
+      if (mediaStream) setStatus(true, 'Gravando...');
+    }
+  }
+
+  function blobToBase64(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(reader.result.split(',')[1]);
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  async function sendToGemini(base64Audio, userNote) {
+    const apiKey = apiKeyInput.value.trim();
+    if (!apiKey) {
+      renderError('Cole sua GEMINI_API_KEY acima.');
+      return;
+    }
+
+    const title = meetingTitle.value.trim() || 'Reunião';
+    const recentContext = meetingHistory.slice(-2).map(n =>
+      `Tópico anterior (${n.topico}): ${n.resumo_discussao}`
+    ).join('\n');
+
+    let promptText = `Reunião: ${title}.\n`;
+    if (recentContext) promptText += `Contexto anterior:\n${recentContext}\n`;
+    promptText += `Analise este trecho de áudio da reunião.`;
+    if (userNote) promptText += `\nANOTAÇÃO MANUAL DO USUÁRIO: "${userNote}"`;
+
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+    const payload = {
+      systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+      contents: [{
+        role: 'user',
+        parts: [
+          { text: promptText },
+          { inlineData: { mimeType: 'audio/wav', data: base64Audio } }
+        ]
+      }],
+      generationConfig: {
+        temperature: 0.25,
+        responseMimeType: 'application/json'
+      }
+    };
+
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+
+    if (!response.ok) {
+      const errData = await response.json().catch(() => ({}));
+      throw new Error(errData.error?.message || `HTTP ${response.status}`);
+    }
+
+    const data = await response.json();
+    const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!rawText) return;
+
+    const parsed = JSON.parse(rawText);
+    if (parsed.silencio) return;
+
+    renderCard(parsed);
+  }
+
+  function renderCard(item) {
+    const emptyState = document.getElementById('emptyState');
+    if (emptyState) emptyState.remove();
+    feed.classList.remove('empty');
+
+    const timestamp = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    meetingHistory.push({ timestamp, ...item });
+    const step = meetingHistory.length;
+
+    const decisoes = (item.decisoes_tomadas || []).map(d => `<li>${escapeHtml(d)}</li>`).join('') || '<li>Nenhuma decisão formal neste trecho</li>';
+    const acoes = (item.plano_acao_5w2h || []).map(a => `<li>${escapeHtml(a)}</li>`).join('') || '<li>Nenhuma ação delegada neste trecho</li>';
+
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `
+      <div class="card-header">
+        <div><span class="step-badge">#${step}</span><strong>${escapeHtml(item.topico || 'Pauta')}</strong></div>
+        <span style="font-size: 0.75rem; color: var(--text-muted);">${timestamp}</span>
+      </div>
+      <div class="block">
+        <div class="block-title t-pauta">📋 Síntese da Discussão</div>
+        <p>${escapeHtml(item.resumo_discussao || '')}</p>
+      </div>
+      <div class="block">
+        <div class="block-title t-decisao">✅ Decisões & Alinhamentos</div>
+        <ul>${decisoes}</ul>
+      </div>
+      <div class="block">
+        <div class="block-title t-acao">⚡ Plano de Ação (Quem / O quê / Prazo)</div>
+        <ul>${acoes}</ul>
+      </div>
+      <div class="block">
+        <div class="block-title t-risco">⚠️ Riscos & Pontos de Atenção</div>
+        <p>${escapeHtml(item.riscos_e_alertas || '')}</p>
+      </div>
+    `;
+
+    feed.appendChild(card);
+    card.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }
+
+  function renderError(msg) {
+    const emptyState = document.getElementById('emptyState');
+    if (emptyState) emptyState.remove();
+    feed.classList.remove('empty');
+
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.style.borderLeftColor = 'var(--danger)';
+    card.innerHTML = `<p style="color: #fca5a5; font-size: 0.85rem;">⚠️ ${escapeHtml(msg)}</p>`;
+    feed.appendChild(card);
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  btnStart.addEventListener('click', async () => {
+    if (!apiKeyInput.value.trim()) {
+      alert('Cole sua chave de API do Google AI Studio antes de iniciar.');
+      apiKeyInput.focus();
+      return;
+    }
+
+    try {
+      mediaStream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true
+        }
+      });
+
+      await requestWakeLock();
+      setupAudioCapture(mediaStream);
+
+      secondsElapsed = 0;
+      cycleTimer = setInterval(() => {
+        secondsElapsed++;
+        const limit = parseInt(intervalSelect.value, 10);
+        timerText.textContent = limit > 0 ? `${secondsElapsed}s / ${limit}s` : `${secondsElapsed}s`;
+        if (limit > 0 && secondsElapsed >= limit) {
+          flushAndAnalyze();
+        }
+      }, 1000);
+
+      btnStart.disabled = true;
+      btnAnalyzeNow.disabled = false;
+      btnStop.disabled = false;
+      setStatus(true, 'Gravando...');
+    } catch (err) {
+      alert('Erro ao acessar microfone: ' + err.message + '\n\nLembre-se: no celular, a página precisa estar aberta em HTTPS (ex: GitHub Pages).');
+    }
+  });
+
+  function stopCapture() {
+    if (cycleTimer) clearInterval(cycleTimer);
+    if (animationId) cancelAnimationFrame(animationId);
+    if (scriptProcessor) scriptProcessor.disconnect();
+    if (mediaStream) mediaStream.getTracks().forEach(t => t.stop());
+    if (audioContext) audioContext.close();
+    if (wakeLock) { wakeLock.release(); wakeLock = null; }
+
+    mediaStream = null;
+    analyser = null;
+    scriptProcessor = null;
+    pcmBuffers = [];
+    meterFill.style.width = '0%';
+    timerText.textContent = '0s';
+
+    btnStart.disabled = false;
+    btnAnalyzeNow.disabled = true;
+    btnStop.disabled = true;
+    setStatus(false, 'Encerrada');
+  }
+
+  btnAnalyzeNow.addEventListener('click', flushAndAnalyze);
+  btnStop.addEventListener('click', stopCapture);
+
+  btnExport.addEventListener('click', () => {
+    if (meetingHistory.length === 0) return alert('Nenhuma ata gerada ainda.');
+    const title = meetingTitle.value.trim() || 'Reuniao';
+    let md = `# ATA DE REUNIÃO — ${title}\nData: ${new Date().toLocaleDateString('pt-BR')}\n\n---\n\n`;
+
+    meetingHistory.forEach((n, i) => {
+      md += `## ${i + 1}. ${n.topico} (${n.timestamp})\n\n`;
+      md += `**Síntese:** ${n.resumo_discussao}\n\n`;
+      md += `**Decisões:**\n${(n.decisoes_tomadas || []).map(d => `- ${d}`).join('\n')}\n\n`;
+      md += `**Plano de Ação:**\n${(n.plano_acao_5w2h || []).map(a => `- ${a}`).join('\n')}\n\n`;
+      md += `**Riscos/Alertas:** ${n.riscos_e_alertas}\n\n---\n\n`;
+    });
+
+    const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Ata_${title.replace(/[^a-zA-Z0-9]/g, '_')}.md`;
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  btnShare.addEventListener('click', async () => {
+    if (meetingHistory.length === 0) return alert('Nenhuma ata gerada ainda.');
+    const title = meetingTitle.value.trim() || 'Reunião';
+    let txt = `*ATA DE REUNIÃO — ${title}*\n_${new Date().toLocaleDateString('pt-BR')}_\n\n`;
+
+    meetingHistory.forEach((n, i) => {
+      txt += `*${i + 1}. ${n.topico} (${n.timestamp})*\n`;
+      txt += `• *Resumo:* ${n.resumo_discussao}\n`;
+      if (n.decisoes_tomadas?.length) txt += `• *Decisões:* ${n.decisoes_tomadas.join('; ')}\n`;
+      if (n.plano_acao_5w2h?.length) txt += `• *Ações:* ${n.plano_acao_5w2h.join('; ')}\n`;
+      txt += `\n`;
+    });
+
+    await navigator.clipboard.writeText(txt);
+    alert('Ata formatada copiada! Basta colar no WhatsApp.');
+  });
+</script>
+
+</body>
+</html>
